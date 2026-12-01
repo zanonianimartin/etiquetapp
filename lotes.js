@@ -29,7 +29,7 @@ function verBolsa(id) {
 /* ---------------- Precio sugerido del lote ---------------- */
 
 /* Por paquete: granel + empaque + etiqueta + agregado = costo, y el precio
-   deja `ganancia` % de margen sobre la venta: precio = costo / (1 - g/100).
+   le suma `ganancia` % al costo: precio = costo x (1 + g/100).
    Los cuatro valores son de cada lote. Se cargan en dos lugares con los
    mismos campos: Registro de lotes (Etiquetas, el lote de la etiqueta) y la
    ventana Precio… de la seccion Lotes (cualquier lote).
@@ -57,9 +57,9 @@ function leerPrecio(campos) {
   Object.entries(campos).forEach(([k, id]) => {
     const txt = String($(id).value || '').trim();
     const n = txt ? leerDecimal(txt, k !== 'ganancia') : 0;
-    const mal = n === null || (k === 'ganancia' && n >= 100);
+    const mal = n === null;
     $(id).closest('.field').classList.toggle('missing', mal);
-    if (mal && !error) error = k === 'ganancia' ? 'La ganancia es un porcentaje menor que 100.' : `El precio de ${k} no es un numero.`;
+    if (mal && !error) error = k === 'ganancia' ? 'La ganancia es un porcentaje (por ejemplo 20).' : `El precio de ${k} no es un numero.`;
     valores[k] = mal ? null : n;
   });
   return { valores, error };
@@ -123,7 +123,7 @@ function calcPrecio(pres, ids, valores, lote) {
     };
   }
   const costo = g.granel + valores.empaque + valores.etiqueta + valores.agregado;
-  return { ok: true, granel: g.granel, detalle: g.detalle, estimado, costo, precio: costo / (1 - valores.ganancia / 100) };
+  return { ok: true, granel: g.granel, detalle: g.detalle, estimado, costo, precio: costo * (1 + valores.ganancia / 100) };
 }
 
 /* Ganancia neta = precio sugerido - costo de produccion: por paquete y, con
@@ -144,7 +144,7 @@ function pintarPrecio(box, campos, pres, ids, lote) {
   linea('Etiqueta', valores.etiqueta);
   linea('Agregado', valores.agregado);
   linea('Costo por paquete', r.costo, 'total');
-  linea(`Precio sugerido (margen ${String(valores.ganancia).replace('.', ',')} %)`, r.precio, 'final');
+  linea(`Precio sugerido (costo + ${String(valores.ganancia).replace('.', ',')} %)`, r.precio, 'final');
   // Con precio y costo en centavos, como se guardan: da lo mismo que la seccion Lotes.
   const neta = Number(redondo(r.precio)) - Number(redondo(r.costo));
   linea('Ganancia neta por paquete', neta, 'neta');
