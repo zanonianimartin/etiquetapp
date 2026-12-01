@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="es" data-version="20261201-2005">
+<html lang="es" data-version="20261201-2039">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://sheets.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com">
 <title>EtiquetApp - Generador de etiquetas A4</title>
 <link rel="icon" href="assets/logo-xilo.png">
-<link rel="stylesheet" href="styles.css?v=20261201-2005">
+<link rel="stylesheet" href="styles.css?v=20261201-2039">
 </head>
 <body data-tab="datos">
 
@@ -353,8 +353,8 @@
           </div>
           <p class="hint" id="lpOrigen"></p>
           <div class="precio-calc" id="lpCalc"></div>
-          <p class="hint">El granel sale de la bolsa tildada <b>mas cara</b> (precio ÷ peso × cantidad
-            del paquete). La ganancia es <b>margen sobre la venta</b>: con 30 %, de cada $ 100 del
+          <p class="hint">Con la bolsa <b>agotada</b>, el granel es su precio ÷ los paquetes que rindio;
+            si todavia no se termino, se estima con su peso. La ganancia es <b>margen sobre la venta</b>: con 30 %, de cada $ 100 del
             precio $ 30 son ganancia. Se guarda al registrar o actualizar el lote.</p>
         </div>
         <div class="row2">
@@ -658,7 +658,8 @@
     <span class="field-tit">Bolsas usadas en el lote</span>
     <div id="lmBolsas" class="bolsa-pick"></div>
     <div class="precio-calc" id="lmCalc"></div>
-    <p class="hint">Por paquete. El granel sale de la bolsa tildada <b>mas cara</b> por kilo; la
+    <p class="hint">Por paquete. Con las bolsas <b>agotadas</b>, el granel es su precio ÷ los paquetes
+      que rindieron; si alguna no se termino, se estima con el peso de la mas cara por kilo. La
       ganancia es <b>margen sobre la venta</b>. Al guardar se actualiza el lote en la planilla.</p>
     <em class="err" id="lmErr"></em>
     <div class="modal-actions">
@@ -820,13 +821,13 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="config.js?v=20261201-2005"></script>
-<script src="vendor/JsBarcode.all.min.js?v=20261201-2005"></script>
-<script src="google.js?v=20261201-2005"></script>
-<script src="browser-api.js?v=20261201-2005"></script>
-<script src="cloud.js?v=20261201-2005"></script>
-<script src="bolsas.js?v=20261201-2005"></script>
-<script src="lotes.js?v=20261201-2005"></script>
-<script src="app.js?v=20261201-2005"></script>
+<script src="config.js?v=20261201-2039"></script>
+<script src="vendor/JsBarcode.all.min.js?v=20261201-2039"></script>
+<script src="google.js?v=20261201-2039"></script>
+<script src="browser-api.js?v=20261201-2039"></script>
+<script src="cloud.js?v=20261201-2039"></script>
+<script src="bolsas.js?v=20261201-2039"></script>
+<script src="lotes.js?v=20261201-2039"></script>
+<script src="app.js?v=20261201-2039"></script>
 </body>
 </html>

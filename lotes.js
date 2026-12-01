@@ -30,14 +30,24 @@ function verBolsa(id) {
 
 /* Por paquete: granel + empaque + etiqueta + agregado = costo, y el precio
    deja `ganancia` % de margen sobre la venta: precio = costo / (1 - g/100).
-   El granel es el de la bolsa tildada mas cara por kilo (precio / peso) por
-   el peso del paquete. Los cuatro valores son de cada lote. Se cargan en dos
-   lugares con los mismos campos: Registro de lotes (Etiquetas, el lote de la
-   etiqueta) y la ventana Precio… de la seccion Lotes (cualquier lote). */
+   Los cuatro valores son de cada lote. Se cargan en dos lugares con los
+   mismos campos: Registro de lotes (Etiquetas, el lote de la etiqueta) y la
+   ventana Precio… de la seccion Lotes (cualquier lote).
+
+   El granel depende de si las bolsas tildadas ya se terminaron:
+   - Todas agotadas: se sabe lo que rindieron de verdad (una bolsa de "25 kg"
+     puede dar 24 paquetes de 1 kg). El granel por paquete es lo que costaron
+     las bolsas / los paquetes del lote. Si una bolsa tambien se uso en otros
+     lotes, su precio se reparte entre ellos segun los kilos envasados en
+     cada uno (paquetes x peso del paquete).
+   - Alguna sin agotar: todavia no se sabe el rendimiento, y se estima con el
+     peso de la bolsa: la mas cara por kilo (precio / peso) x el peso del
+     paquete. Al marcarla agotada y volver a guardar, pasa al calculo real. */
 const PRECIO_CAMPOS = { empaque: 'lpEmpaque', etiqueta: 'lpEtiqueta', agregado: 'lpAgregado', ganancia: 'lpGanancia' };
 const PRECIO_MODAL = { empaque: 'lmEmpaque', etiqueta: 'lmEtiqueta', agregado: 'lmAgregado', ganancia: 'lmGanancia' };
 const KG_UNIDAD = { mg: 1e-6, gr: 0.001, kg: 1 };
 const redondo = (n) => String(Math.round(n * 100) / 100);
+const kgDe = (pres) => pres ? (Number(String(pres.cantidad || '').replace(',', '.')) || 0) * (KG_UNIDAD[pres.unidad] || 0) : 0;
 
 /* Lee los cuatro campos (vacio cuenta como 0) y marca los que no sirven.
    Devuelve { valores, error }. */
@@ -55,30 +65,73 @@ function leerPrecio(campos) {
   return { valores, error };
 }
 
-/* `pres`: { cantidad, unidad } del paquete; `ids`: bolsas usadas.
-   Devuelve { ok, msg } o { ok, granel, bolsa, varias, kg, porKg, costo, precio }. */
-function calcPrecio(pres, ids, valores) {
+/* Granel por paquete con bolsas agotadas: lo que le toca a este lote de cada
+   bolsa / sus paquetes. Devuelve { granel, detalle } o { msg }. */
+function granelReal(bolsas, kgPaq, lote) {
+  const paquetes = Number(lote.paquetes) || 0;
+  if (!paquetes) return { msg: 'Cargá la cantidad de paquetes del lote: con la bolsa agotada, el granel sale de lo que rindio.' };
+  const kgLote = paquetes * kgPaq;
+  let total = 0;
+  let compartida = false;
+  const partes = [];
+  for (const b of bolsas) {
+    const otros = cloud.lotes.filter((x) => x.lote !== lote.lote && parseBolsas(x.bolsas).includes(b.id));
+    let kgOtros = 0;
+    for (const x of otros) {
+      const kg = (Number(x.paquetes) || 0) * kgDe(presentacionLote(x));
+      if (!kg) return { msg: `La bolsa ${b.id} tambien se uso en el lote ${x.lote}, que no tiene paquetes o su presentacion no esta en gramos o kilos: no se puede repartir su precio.` };
+      kgOtros += kg;
+    }
+    const parte = kgLote / (kgLote + kgOtros);
+    total += Number(b.precio) * parte;
+    if (otros.length) compartida = true;
+    partes.push(otros.length ? `${b.id}: ${Math.round(parte * 100)} %, compartida con ${otros.map((x) => x.lote).join(', ')}` : b.id);
+  }
+  return {
+    granel: total / paquetes,
+    detalle: compartida
+      ? `Granel: ${pesos(total)} de bolsas ÷ ${paquetes} paquetes (${partes.join('; ')})`
+      : `Granel: ${bolsas.map((b) => pesos(b.precio)).join(' + ')} ÷ ${paquetes} paquetes (${partes.join(', ')}, agotada${bolsas.length > 1 ? 's' : ''})`
+  };
+}
+
+/* `pres`: { cantidad, unidad } del paquete; `ids`: bolsas usadas; `lote`:
+   { lote, paquetes } del lote que se calcula.
+   Devuelve { ok, msg } o { ok, granel, detalle, estimado, costo, precio }. */
+function calcPrecio(pres, ids, valores, lote) {
   if (!pres) return { ok: false, msg: 'La presentacion del lote no esta en el catalogo: no se sabe el peso del paquete.' };
-  const kg = (Number(String(pres.cantidad || '').replace(',', '.')) || 0) * (KG_UNIDAD[pres.unidad] || 0);
+  const kg = kgDe(pres);
   if (!kg) return { ok: false, msg: 'Para calcular el granel, la presentacion tiene que estar en gramos o kilos.' };
   const bolsas = ids.map((id) => cloud.bolsas.find((b) => b.id === id)).filter(Boolean);
   if (!bolsas.length) return { ok: false, msg: 'Tildá la bolsa usada para calcular el costo del granel.' };
-  const sin = bolsas.filter((b) => !(Number(b.precio) > 0 && Number(b.peso) > 0));
-  if (sin.length) return { ok: false, msg: `Falta el precio o el peso de la bolsa ${sin.map((b) => b.id).join(', ')} (se cargan en Bolsas).` };
-  const porKgDe = (b) => Number(b.precio) / Number(b.peso);
-  const cara = bolsas.reduce((a, b) => (porKgDe(b) > porKgDe(a) ? b : a));
-  const porKg = porKgDe(cara);
-  const granel = porKg * kg;
-  const costo = granel + valores.empaque + valores.etiqueta + valores.agregado;
-  return { ok: true, granel, bolsa: cara.id, varias: bolsas.length > 1, kg, porKg, costo, precio: costo / (1 - valores.ganancia / 100) };
+  const sinPrecio = bolsas.filter((b) => !(Number(b.precio) > 0));
+  if (sinPrecio.length) return { ok: false, msg: `Falta el precio de la bolsa ${sinPrecio.map((b) => b.id).join(', ')} (se carga en Bolsas).` };
+
+  let g;
+  const estimado = bolsas.some((b) => b.estado !== 'agotada');
+  if (!estimado) {
+    g = granelReal(bolsas, kg, lote || {});
+    if (g.msg) return { ok: false, msg: g.msg };
+  } else {
+    const sinPeso = bolsas.filter((b) => !(Number(b.peso) > 0));
+    if (sinPeso.length) return { ok: false, msg: `Falta el peso de la bolsa ${sinPeso.map((b) => b.id).join(', ')} (se carga en Bolsas).` };
+    const porKgDe = (b) => Number(b.precio) / Number(b.peso);
+    const cara = bolsas.reduce((a, b) => (porKgDe(b) > porKgDe(a) ? b : a));
+    g = {
+      granel: porKgDe(cara) * kg,
+      detalle: `Granel estimado: ${kilos(kg)} a ${pesos(porKgDe(cara))} el kg (${cara.id}${bolsas.length > 1 ? ', la mas cara' : ''})`
+    };
+  }
+  const costo = g.granel + valores.empaque + valores.etiqueta + valores.agregado;
+  return { ok: true, granel: g.granel, detalle: g.detalle, estimado, costo, precio: costo / (1 - valores.ganancia / 100) };
 }
 
 /* Ganancia neta = precio sugerido - costo de produccion: por paquete y, con
    la cantidad de paquetes, la del lote entero. */
-function pintarPrecio(box, campos, pres, ids, paquetes) {
+function pintarPrecio(box, campos, pres, ids, lote) {
   box.innerHTML = '';
   const { valores, error } = leerPrecio(campos);
-  const r = error ? { ok: false, msg: error } : calcPrecio(pres, ids, valores);
+  const r = error ? { ok: false, msg: error } : calcPrecio(pres, ids, valores, lote);
   if (!r.ok) { box.appendChild(el('p', 'precio-falta', r.msg)); return; }
   const linea = (txt, val, cls) => {
     const p = el('div', 'precio-linea' + (cls ? ' ' + cls : ''));
@@ -86,7 +139,7 @@ function pintarPrecio(box, campos, pres, ids, paquetes) {
     p.appendChild(el('b', null, pesos(val)));
     box.appendChild(p);
   };
-  linea(`Granel: ${kilos(r.kg)} a ${pesos(r.porKg)} el kg (${r.bolsa}${r.varias ? ', la mas cara' : ''})`, r.granel);
+  linea(r.detalle, r.granel);
   linea('Empaque', valores.empaque);
   linea('Etiqueta', valores.etiqueta);
   linea('Agregado', valores.agregado);
@@ -95,17 +148,18 @@ function pintarPrecio(box, campos, pres, ids, paquetes) {
   // Con precio y costo en centavos, como se guardan: da lo mismo que la seccion Lotes.
   const neta = Number(redondo(r.precio)) - Number(redondo(r.costo));
   linea('Ganancia neta por paquete', neta, 'neta');
-  const n = Number(paquetes) || 0;
+  const n = Number(lote && lote.paquetes) || 0;
   if (n > 0) linea(`Ganancia neta del lote (${n} paquetes)`, neta * n, 'neta');
+  if (r.estimado) box.appendChild(el('p', 'hint', 'Estimado con el peso de la bolsa. Cuando se termine, marcala agotada y volvé a guardar: el granel pasa a calcularse con los paquetes que rindio.'));
 }
 
 /* Columnas del precio para la fila del lote, o null si algun campo no sirve.
    Si falta algo para calcular (bolsa sin precio), quedan los valores
    cargados y el costo y el precio vacios. */
-function filaPrecio(campos, pres, ids) {
+function filaPrecio(campos, pres, ids, lote) {
   const { valores, error } = leerPrecio(campos);
   if (error) return null;
-  const r = calcPrecio(pres, ids, valores);
+  const r = calcPrecio(pres, ids, valores, lote);
   const campo = (k) => (String($(campos[k]).value || '').trim() ? redondo(valores[k]) : '');
   return {
     empaque: campo('empaque'), etiqueta: campo('etiqueta'), agregado: campo('agregado'), ganancia: campo('ganancia'),
@@ -131,8 +185,9 @@ function llenarPrecio(campos, reg, codigo, lote) {
 /* --- en Etiquetas: el lote de la etiqueta seleccionada --- */
 
 const leerPrecioLote = () => leerPrecio(PRECIO_CAMPOS);
-const calcPrecioLote = (valores) => calcPrecio(currentLabel(), [...loteBolsasSel], valores);
-const precioLoteRow = () => filaPrecio(PRECIO_CAMPOS, currentLabel(), [...loteBolsasSel]);
+const loteActual = () => ({ lote: currentLote(), paquetes: lotePaquetesValor() });
+const calcPrecioLote = (valores) => calcPrecio(currentLabel(), [...loteBolsasSel], valores, loteActual());
+const precioLoteRow = () => filaPrecio(PRECIO_CAMPOS, currentLabel(), [...loteBolsasSel], loteActual());
 
 function paintPrecioLote() {
   const box = $('lpCalc');
@@ -140,7 +195,7 @@ function paintPrecioLote() {
   const lote = currentLote();
   Object.values(PRECIO_CAMPOS).forEach((id) => { $(id).disabled = !lote; });
   if (!lote) { box.innerHTML = ''; return; }
-  pintarPrecio(box, PRECIO_CAMPOS, currentLabel(), [...loteBolsasSel], lotePaquetesValor());
+  pintarPrecio(box, PRECIO_CAMPOS, currentLabel(), [...loteBolsasSel], loteActual());
 }
 
 /* Al pasar a otro lote: los valores guardados del lote o, si es nuevo, los
@@ -206,12 +261,12 @@ function renderLmBolsas() {
 }
 
 function paintLmPrecio() {
-  if (loteModal) pintarPrecio($('lmCalc'), PRECIO_MODAL, presentacionLote(loteModal), [...lmSel], loteModal.paquetes);
+  if (loteModal) pintarPrecio($('lmCalc'), PRECIO_MODAL, presentacionLote(loteModal), [...lmSel], loteModal);
 }
 
 async function guardarLoteModal() {
   const l = loteModal;
-  const row = filaPrecio(PRECIO_MODAL, presentacionLote(l), [...lmSel]);
+  const row = filaPrecio(PRECIO_MODAL, presentacionLote(l), [...lmSel], l);
   if (!row) { $('lmErr').textContent = leerPrecio(PRECIO_MODAL).error; return; }
   const datos = { lote: l.lote, bolsas: [...lmSel].sort().join(', '), ...row };
   const ok = await cloudTask('Guardando el precio del lote…', async () => {

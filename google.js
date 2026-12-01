@@ -32,7 +32,7 @@ const TABS = {
      Drive y `enlace` su link para abrirlo desde la planilla. Precio sugerido,
      por paquete y en pesos: `empaque`, `etiqueta` y `agregado` se cargan en
      el lote, `ganancia` es el % de margen sobre la venta, `costoGranel` el
-     granel de la bolsa mas cara, `costo` la suma y `precio` = costo / (1 - ganancia). */
+     granel por paquete (ver calcPrecio en lotes.js), `costo` la suma y `precio` = costo / (1 - ganancia). */
   Lotes:      ['lote', 'codigo', 'producto', 'vencimiento', 'paquetes', 'bolsas', 'imagen', 'archivo', 'enlace',
                'actualizado', 'por',
                'empaque', 'etiqueta', 'agregado', 'ganancia', 'costoGranel', 'costo', 'precio'],
