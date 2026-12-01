@@ -228,6 +228,74 @@ async function guardarLoteModal() {
   refreshBolsasUI();                   // tarjetas de bolsas (lotes) y de lotes
   toast(row.precio ? `Lote ${l.lote}: precio sugerido ${pesos(row.precio)}` : `Lote ${l.lote} actualizado (sin precio: falta un dato para calcularlo)`);
 }
+/* ---------------- Reimprimir etiquetas de un lote ---------------- */
+
+/* Carga en Etiquetas la presentacion del lote con SU lote y vencimiento (no
+   genera uno nuevo como al elegir el producto) y la cantidad de etiquetas
+   pedida, que puede ser menor que los paquetes: se reimprimen las que se
+   rompieron o faltaron. El registro del lote no se toca. */
+let loteReimp = null;
+
+function openReimpModal(l) {
+  loteReimp = l;
+  const pres = presentacionLote(l);
+  $('riTitulo').textContent = `Reimprimir etiquetas del lote ${l.lote}`;
+  $('riInfo').textContent = [l.producto, pres && `${pres.cantidad} ${pres.unidad}`,
+    l.vencimiento ? `vence ${l.vencimiento}` : 'sin vencimiento', l.paquetes && `${l.paquetes} paquetes`]
+    .filter(Boolean).join(' · ');
+  $('riCant').value = Number(l.paquetes) > 0 ? Math.min(Number(l.paquetes), MAX_QTY) : '';
+  $('riCant').closest('.field').classList.remove('missing');
+  $('riErr').textContent = pres ? '' : 'La presentacion de este lote ya no esta en el catalogo: se cargan producto, lote, vencimiento y codigo, y el resto queda para completar.';
+  $('reimpModal').classList.add('show');
+  setTimeout(() => { $('riCant').focus(); $('riCant').select(); }, 30);
+}
+
+const closeReimpModal = () => { $('reimpModal').classList.remove('show'); loteReimp = null; };
+
+function reimprimirLote() {
+  const l = loteReimp;
+  if (!l) return;
+  const txt = String($('riCant').value || '').trim();
+  const n = Number(txt);
+  if (!/^\d+$/.test(txt) || n < 1 || n > MAX_QTY) {
+    $('riCant').closest('.field').classList.add('missing');
+    $('riErr').textContent = `La cantidad es un numero entero entre 1 y ${MAX_QTY}.`;
+    return;
+  }
+  const c = presentacionLote(l);
+  const label = cloneLabel(c
+    ? { producto: c.producto, cantidad: c.cantidad, unidad: c.unidad, codigo: c.codigo,
+        ingredientes: c.ingredientes, infoExtra: c.infoExtra, nutri: c.nutri }
+    : { producto: l.producto, codigo: l.codigo });
+  label.lote = l.lote;
+  label.venc = l.vencimiento || '';
+  if (c && c.tipo && BARCODE_RULES[c.tipo] && c.tipo !== state.cfg.barcodeType) {
+    state.cfg.barcodeType = c.tipo;
+    bcCache.clear();
+    syncControls();
+    persist();
+  }
+  closeReimpModal();
+
+  state.items = [];
+  state.sel = 0;
+  setQty(1, label);
+  loteBolsasDesde(l);                  // bolsas.js: las bolsas del lote, como estan registradas
+  if (!c) resetBusquedaProducto();     // cloud.js: que el buscador no muestre otro producto
+  setSeccion('etiquetas');
+  /* paintLote, al ver un lote distinto, arma una etiqueta por paquete: se
+     corre ya y despues se fija la cantidad pedida (el lote queda "visto" y
+     no se vuelve a cambiar). */
+  paintLote();
+  setQty(n, label);
+  renderSheets();
+  fillForm();
+  const aviso = !l.vencimiento ? ' · el lote no tiene vencimiento: cargalo antes de imprimir'
+    : !(Number(l.paquetes) > 0) ? ' · el lote no tiene paquetes registrados: cargalos en Registro de lotes para poder imprimir'
+    : !c ? ' · completá los datos que faltan' : '';
+  toast(`Lote ${l.lote}: ${n} etiqueta${n > 1 ? 's' : ''} lista${n > 1 ? 's' : ''} para reimprimir${aviso}`, !!aviso);
+}
+
 /* ---------------- Seccion Lotes ---------------- */
 
 let lotesThumbObs = null;
@@ -322,7 +390,12 @@ function renderLotesList() {
     const editar = el('button', 'btn ghost small lote-btn', String(l.precio ?? '') !== '' ? 'Modificar precio…' : 'Precio…');
     editar.type = 'button';
     editar.addEventListener('click', () => openLoteModal(l));
-    info.appendChild(editar);
+    const reimp = el('button', 'btn ghost small lote-btn', 'Reimprimir etiquetas…');
+    reimp.type = 'button';
+    reimp.addEventListener('click', () => openReimpModal(l));
+    const botones = el('div', 'lote-botones');
+    botones.append(editar, reimp);
+    info.appendChild(botones);
     card.appendChild(info);
     cont.appendChild(card);
   });
@@ -340,5 +413,13 @@ function bindLotesEvents() {
   $('loteModal').addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeLoteModal();
     if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text') guardarLoteModal();
+  });
+
+  $('riOk').addEventListener('click', reimprimirLote);
+  $('riCancel').addEventListener('click', closeReimpModal);
+  $('reimpModal').addEventListener('click', (e) => { if (e.target === $('reimpModal')) closeReimpModal(); });
+  $('reimpModal').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeReimpModal();
+    if (e.key === 'Enter') reimprimirLote();
   });
 }

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="es" data-version="20261028-2319">
+<html lang="es" data-version="20261201-2005">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://sheets.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com">
 <title>EtiquetApp - Generador de etiquetas A4</title>
 <link rel="icon" href="assets/logo-xilo.png">
-<link rel="stylesheet" href="styles.css?v=20261028-2319">
+<link rel="stylesheet" href="styles.css?v=20261201-2005">
 </head>
 <body data-tab="datos">
 
@@ -669,6 +669,26 @@
   </div>
 </div>
 
+<!-- Modal de reimpresion de un lote (lotes.js), desde la seccion Lotes. -->
+<div id="reimpModal" class="modal-bg no-print">
+  <div class="modal">
+    <h4 id="riTitulo">Reimprimir etiquetas</h4>
+    <p class="hint" id="riInfo"></p>
+    <label class="field">
+      <span>Cantidad de etiquetas</span>
+      <input type="number" id="riCant" min="1" step="1" inputmode="numeric" autocomplete="off">
+    </label>
+    <p class="hint">Se cargan en Etiquetas con el <b>mismo lote y vencimiento</b>; despues imprimí
+      desde ahi. El registro del lote (paquetes, bolsas, precio) no cambia.</p>
+    <em class="err" id="riErr"></em>
+    <div class="modal-actions">
+      <span style="flex:1"></span>
+      <button id="riCancel" class="btn ghost small">Cancelar</button>
+      <button id="riOk" class="btn primary small">Cargar etiquetas</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal de proveedor (bolsas.js) -->
 <div id="provModal" class="modal-bg no-print">
   <div class="modal md">
@@ -800,13 +820,13 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="config.js?v=20261028-2319"></script>
-<script src="vendor/JsBarcode.all.min.js?v=20261028-2319"></script>
-<script src="google.js?v=20261028-2319"></script>
-<script src="browser-api.js?v=20261028-2319"></script>
-<script src="cloud.js?v=20261028-2319"></script>
-<script src="bolsas.js?v=20261028-2319"></script>
-<script src="lotes.js?v=20261028-2319"></script>
-<script src="app.js?v=20261028-2319"></script>
+<script src="config.js?v=20261201-2005"></script>
+<script src="vendor/JsBarcode.all.min.js?v=20261201-2005"></script>
+<script src="google.js?v=20261201-2005"></script>
+<script src="browser-api.js?v=20261201-2005"></script>
+<script src="cloud.js?v=20261201-2005"></script>
+<script src="bolsas.js?v=20261201-2005"></script>
+<script src="lotes.js?v=20261201-2005"></script>
+<script src="app.js?v=20261201-2005"></script>
 </body>
 </html>
