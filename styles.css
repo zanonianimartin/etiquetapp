@@ -719,7 +719,66 @@ body.paso-bolsa .solo-sin-bolsa{display:none}
   body[data-seccion="bolsas"] .bolsas-view{display:grid}
   body[data-seccion="lotes"] .layout,
   body[data-seccion="lotes"] .mtabs{display:none !important}
-  body[data-seccion="lotes"] .lotes-view{display:block}
+  body[data-seccion="lotes"] #lotesView{display:block}
+  body[data-seccion="ganancias"] .layout,
+  body[data-seccion="ganancias"] .mtabs{display:none !important}
+  body[data-seccion="ganancias"] #gananciasView{display:block}
+}
+
+/* Seccion Ganancias (ganancias.js). Positivo en el azul de la app, perdida
+   en rojo (par validado contra el fondo oscuro de las tarjetas). */
+.gan-periodo{max-width:220px}
+.gan-tiles{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:4px 0 10px}
+.gan-tile{padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#14161a; min-width:0}
+.gan-tile span{display:block; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px}
+.gan-tile b{display:block; font-size:20px; margin:4px 0 2px; color:var(--txt); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.gan-tile small{font-size:11px; color:var(--muted)}
+.gan-chart{position:relative; border:1px solid var(--line); border-radius:8px; background:#14161a; padding:6px 4px 0; min-height:236px}
+.gan-chart svg{display:block; width:100%; height:auto; overflow:visible}
+.gan-grilla{stroke:#262a32; stroke-width:1}
+.gan-cero{stroke:#5a6274; stroke-width:1}
+.gan-eje{fill:var(--muted); font-size:10.5px; font-family:inherit}
+.gan-valor{fill:var(--txt); font-size:11px; font-weight:600}
+.gan-barra{fill:#4c8dff; transition:opacity .12s}
+.gan-barra.neg{fill:#e8705f}
+.gan-barra.apagada{opacity:.35}
+.gan-hit{fill:transparent; cursor:pointer}
+.gan-tip{
+  position:absolute; pointer-events:none; z-index:2; min-width:150px;
+  padding:8px 10px; border:1px solid var(--line); border-radius:6px;
+  background:var(--panel2); font-size:11.5px; color:var(--muted); line-height:1.45;
+  box-shadow:0 6px 18px rgba(0,0,0,.45);
+}
+.gan-tip b{color:var(--txt)}
+.gan-tip-val{color:var(--txt); font-weight:600; white-space:nowrap}
+.gan-tip-aviso{color:#ffb86b}
+.gan-aviso{color:#ffb86b; min-height:0}
+.gan-aviso:empty{display:none}
+.gan-cards{display:grid; align-items:start; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; margin-top:10px}
+.gan-card{padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#14161a; min-width:0}
+.gan-card-cab{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:4px}
+.gan-card-total{font-size:17px; font-weight:700; color:var(--txt); white-space:nowrap}
+.gan-card-total::before, .gan-tip-val::before{
+  content:""; display:inline-block; width:8px; height:8px; border-radius:2px;
+  background:#4c8dff; margin-right:6px; vertical-align:middle;
+}
+.gan-card-total.neg::before, .gan-tip-val.neg::before{background:#e8705f}
+.gan-card .gan-aviso{font-size:11.5px; margin-top:2px}
+.gan-lotes{margin-top:6px; border-top:1px solid var(--line); padding-top:6px}
+.gan-lotes summary{cursor:pointer; font-size:11.5px; color:var(--muted); user-select:none}
+.gan-lote{display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:8px; align-items:baseline; font-size:11.5px; padding:3px 0}
+.gan-lote .link{font:inherit; color:var(--txt); background:none; border:0; padding:0; text-decoration:underline; cursor:pointer; white-space:nowrap}
+.gan-lote-info{color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.gan-lote-val{white-space:nowrap; color:var(--txt)}
+.gan-lote-val.falta{color:#ffb86b}
+.gan-lote-val.neg{color:#ff9c95}
+@media screen and (max-width: 600px){
+  .gan-tiles{gap:6px}
+  .gan-tile{padding:8px}
+  .gan-tile span{font-size:9.5px; letter-spacing:.2px}
+  .gan-tile b{font-size:14px}
+  .gan-tile small{font-size:10px}
+  .gan-periodo{max-width:none}
 }
 
 /* Seccion Lotes: una sola lista, con las tarjetas de Bolsas. */

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="es" data-version="20261201-2048">
+<html lang="es" data-version="20261201-2245">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://sheets.googleapis.com https://www.googleapis.com https://oauth2.googleapis.com">
 <title>EtiquetApp - Generador de etiquetas A4</title>
 <link rel="icon" href="assets/logo-xilo.png">
-<link rel="stylesheet" href="styles.css?v=20261201-2048">
+<link rel="stylesheet" href="styles.css?v=20261201-2245">
 </head>
 <body data-tab="datos">
 
@@ -41,6 +41,7 @@
     <button data-seccion="etiquetas" class="on" aria-pressed="true">Etiquetas</button>
     <button data-seccion="bolsas" aria-pressed="false">Bolsas</button>
     <button data-seccion="lotes" aria-pressed="false">Lotes</button>
+    <button data-seccion="ganancias" aria-pressed="false">Ganancias</button>
   </nav>
   <div class="topbar-actions">
     <button id="btnGoogle" class="btn ghost google">Conectar con Google</button>
@@ -520,6 +521,31 @@
   </section>
 </div>
 
+<!-- ============ SECCION GANANCIAS (ganancias.js) ============ -->
+<div class="lotes-view ganancias-view no-print" id="gananciasView">
+  <section class="panel">
+    <section class="group">
+      <h3>Ganancias por mes <span id="gCount" class="badge">—</span></h3>
+      <p class="hint cloud-msg">Conectate con Google para ver las ganancias de los lotes.</p>
+      <label class="field gan-periodo">
+        <span>Periodo</span>
+        <select id="gPeriodo">
+          <option value="6">Ultimos 6 meses</option>
+          <option value="12" selected>Ultimos 12 meses</option>
+          <option value="0">Todo</option>
+        </select>
+      </label>
+      <div id="gTiles" class="gan-tiles"></div>
+      <div id="gChart" class="gan-chart"></div>
+      <p class="hint gan-aviso" id="gAviso"></p>
+      <div id="gCards" class="gan-cards"></div>
+      <p class="hint">Ganancia neta de cada lote = (precio sugerido − costo) × paquetes, con el
+        precio guardado en <b>Lotes</b>. Se suma en el mes de la fecha del lote. Si cambiás un
+        precio, se ve aca al guardarlo.</p>
+    </section>
+  </section>
+</div>
+
 <!-- Modal de la planilla de Google. Va antes que el de texto: al crear una
      planilla se pide el nombre encima de este. -->
 <div id="gModal" class="modal-bg no-print">
@@ -821,13 +847,14 @@
 <div id="toast" class="toast"></div>
 
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="config.js?v=20261201-2048"></script>
-<script src="vendor/JsBarcode.all.min.js?v=20261201-2048"></script>
-<script src="google.js?v=20261201-2048"></script>
-<script src="browser-api.js?v=20261201-2048"></script>
-<script src="cloud.js?v=20261201-2048"></script>
-<script src="bolsas.js?v=20261201-2048"></script>
-<script src="lotes.js?v=20261201-2048"></script>
-<script src="app.js?v=20261201-2048"></script>
+<script src="config.js?v=20261201-2245"></script>
+<script src="vendor/JsBarcode.all.min.js?v=20261201-2245"></script>
+<script src="google.js?v=20261201-2245"></script>
+<script src="browser-api.js?v=20261201-2245"></script>
+<script src="cloud.js?v=20261201-2245"></script>
+<script src="bolsas.js?v=20261201-2245"></script>
+<script src="lotes.js?v=20261201-2245"></script>
+<script src="ganancias.js?v=20261201-2245"></script>
+<script src="app.js?v=20261201-2245"></script>
 </body>
 </html>
